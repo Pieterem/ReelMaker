@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}AI Shorts Studio{% endblock %}</title>
+
+    <!-- Tailwind CSS (global) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    {% block head_extra %}{% endblock %}
+  </head>
+
+  <body
+    class="h-full text-neutral-100 bg-neutral-950
+         [background-image:radial-gradient(circle,_rgba(255,255,255,0.1)_1px,_transparent_0)]
+         [background-size:18px_18px]"
+  >
+    <div class="min-h-screen flex flex-col">
+
+      {% block header %}
+        {% include "components/navbar.html" %}
+      {% endblock %}
+
+      <main class="flex-1 flex overflow-hidden">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    {% block body_scripts %}{% endblock %}
+  </body>
+</html>

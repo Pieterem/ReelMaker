@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}AI Shorts Generator{% endblock %}
+
+{% block content %}
+<section class="flex-1 flex flex-col lg:flex-row">
+  <!-- Left side: form -->
+  <div class="flex-1 flex items-stretch">
+    <div class="w-full max-w-xl mx-auto px-6 py-8">
+      <form
+        method="POST"
+        action="{{ url_for('index') }}"
+        class="space-y-5 bg-neutral-900/80 rounded-2xl border border-neutral-800 p-6 shadow-lg"
+      >
+        <div>
+          <h1 class="text-2xl font-semibold mb-1">AI Shorts Generator</h1>
+          <p class="text-xs text-neutral-400">
+            Describe your idea, pick a style and background, and let the AI build a script and short video.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-sm mb-2">Topic / idea</label>
+          <textarea
+            name="topic"
+            rows="3"
+            placeholder="Funny Reddit story, motivational quote compilation, 5 crazy facts about space..."
+            class="w-full rounded-xl bg-neutral-950 border border-neutral-700 px-4 py-3 text-sm
+                   focus:outline-none focus:ring-2 focus:ring-amber-500"
+            required
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm mb-2">Video type</label>
+            <select
+              name="video_type"
+              class="w-full rounded-xl bg-neutral-950 border border-neutral-700 px-3 py-2.5 text-xs"
+            >
+              <option>Reddit story</option>
+              <option>Motivational quotes</option>
+              <option>Weird facts</option>
+              <option>AI narrator</option>
+              <option>Sora2-style</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm mb-2">Background</label>
+            <select
+              name="background_type"
+              class="w-full rounded-xl bg-neutral-950 border border-neutral-700 px-3 py-2.5 text-xs"
+            >
+              <option>Subway Surfers</option>
+              <option>Minecraft parkour</option>
+              <option>GTA gameplay</option>
+              <option>Abstract</option>
+              <option>Solid</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm mb-2">Language</label>
+            <select
+              name="language"
+              class="w-full rounded-xl bg-neutral-950 border border-neutral-700 px-3 py-2.5 text-xs"
+            >
+              <option>English</option>
+              <option>Dutch</option>
+              <option>German</option>
+              <option>Spanish</option>
+              <option>French</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm mb-2">Voice style</label>
+            <select
+              name="voice_style"
+              class="w-full rounded-xl bg-neutral-950 border border-neutral-700 px-3 py-2.5 text-xs"
+            >
+              <option>AI narrator</option>
+              <option>Deep male</option>
+              <option>Soft female</option>
+              <option>Epic trailer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <label class="inline-flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              name="subtitles"
+              class="rounded bg-neutral-950 border-neutral-700 text-amber-500 focus:ring-amber-500"
+            />
+            <span>Add burned-in subtitles</span>
+          </label>
+
+          <button
+            type="submit"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-black text-sm font-medium
+                   hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          >
+            <span>Generate short</span>
+          </button>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="space-y-2 pt-2">
+              {% for category, message in messages %}
+                <div
+                  class="text-xs px-3 py-2 rounded-lg
+                         {% if category == 'error' %}bg-red-500/10 text-red-300 border border-red-700/50
+                         {% elif category == 'success' %}bg-emerald-500/10 text-emerald-300 border border-emerald-700/50
+                         {% else %}bg-neutral-800/80 border border-neutral-700/60{% endif %}"
+                >
+                  {{ message }}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+      </form>
+    </div>
+  </div>
+
+  <!-- Right side: preview -->
+  <aside class="w-full lg:w-96 border-l border-neutral-800 bg-neutral-900/70 flex flex-col">
+    <div class="p-4 border-b border-neutral-800">
+      <h2 class="text-sm font-semibold mb-1">Preview</h2>
+      <p class="text-xs text-neutral-400">
+        After generating, your latest short appears here with a Reddit-style overlay (for Reddit stories).
+      </p>
+    </div>
+
+    <div class="flex-1 p-4 flex flex-col items-center justify-center">
+      {% if video_url %}
+        <video
+          class="w-full max-w-xs aspect-[9/16] rounded-xl border border-neutral-700 shadow-lg"
+          controls
+          playsinline
+        >
+          <source src="{{ video_url }}" type="video/mp4" />
+          Your browser does not support the video tag.
+        </video>
+      {% else %}
+        <div
+          class="w-full max-w-xs aspect-[9/16] rounded-xl border border-dashed border-neutral-700
+                 flex items-center justify-center text-neutral-500 text-xs text-center px-4"
+        >
+          Generate a video to see the live preview.
+        </div>
+      {% endif %}
+    </div>
+  </aside>
+
+  <!-- Full-screen generation progress overlay -->
+  <div
+    id="generation-overlay"
+    class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 hidden"
+  >
+    <div class="w-full max-w-md mx-4 rounded-2xl bg-neutral-900 border border-neutral-700 p-6 shadow-xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="h-9 w-9 rounded-2xl bg-amber-500 flex items-center justify-center text-black text-lg font-bold">
+          ⚙️
+        </div>
+        <div>
+          <p class="text-sm font-semibold">Generating your short…</p>
+          <p class="text-xs text-neutral-400">
+            This usually takes less than a minute. Keep this tab open.
+          </p>
+        </div>
+      </div>
+
+      <div class="w-full h-2 rounded-full bg-neutral-800 overflow-hidden mb-3">
+        <div
+          id="generation-progress-bar"
+          class="h-full w-0 rounded-full bg-amber-500 transition-all duration-300"
+        ></div>
+      </div>
+
+      <p id="generation-status-text" class="text-xs text-neutral-400">
+        0% · Preparing…
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block body_scripts %}
+  {{ super() }}
+  <script>
+    (function () {
+      const form = document.querySelector('form[action="{{ url_for("index") }}"]');
+      const overlay = document.getElementById("generation-overlay");
+      const bar = document.getElementById("generation-progress-bar");
+      const status = document.getElementById("generation-status-text");
+
+      if (!form || !overlay || !bar || !status) return;
+
+      const steps = [
+        "Sending your prompt to the AI scriptwriter…",
+        "Generating the voice-over audio…",
+        "Preparing the background gameplay…",
+        "Composing everything into a vertical short…",
+        "Adding subtitles (if enabled)…",
+        "Finalizing and saving your video…"
+      ];
+
+      form.addEventListener("submit", function () {
+        overlay.classList.remove("hidden");
+
+        let progress = 0;
+        let stepIndex = 0;
+        const maxBeforeFinish = 96; // leave a bit for the real finish
+
+        status.textContent = `0% · ${steps[0]}`;
+
+        // Progress tick (smooth)
+        const progressTimer = setInterval(function () {
+          if (progress < maxBeforeFinish) {
+            progress += 1;
+            bar.style.width = progress + "%";
+
+            // Map % to step index explicitly so it looks like it's "doing" something
+            const newStepIndex = Math.min(
+              steps.length - 1,
+              Math.floor((progress / maxBeforeFinish) * steps.length)
+            );
+            if (newStepIndex !== stepIndex) {
+              stepIndex = newStepIndex;
+            }
+
+            status.textContent = `${progress}% · ${steps[stepIndex]}`;
+          }
+        }, 250); // update 4x per second
+
+        // When the browser is actually leaving the page (response ready), mark 100%
+        window.addEventListener(
+          "beforeunload",
+          function () {
+            clearInterval(progressTimer);
+            bar.style.width = "100%";
+            status.textContent = `100% · Done!`;
+          },
+          { once: true }
+        );
+      });
+    })();
+  </script>
+{% endblock %}

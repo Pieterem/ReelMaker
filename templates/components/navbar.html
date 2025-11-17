@@ -1,0 +1,25 @@
+<header class="flex items-center justify-between px-6 py-3 border-b border-neutral-800 bg-neutral-900/80 backdrop-blur">
+  <div class="flex items-center gap-3">
+    <a href="{{ url_for('index') }}" class="text-xs uppercase tracking-wide text-neutral-300 hover:text-neutral-100">
+      AI Shorts Studio
+    </a>
+    <span class="text-xs text-neutral-500 hidden sm:inline">Fast AI-powered short-form content</span>
+  </div>
+
+  <nav class="flex items-center gap-3 text-xs">
+    <a
+      href="{{ url_for('index') }}"
+      class="px-3 py-1.5 rounded-lg border border-neutral-800 text-neutral-300 hover:bg-neutral-800
+             {% if request.endpoint == 'index' %}bg-neutral-800{% endif %}"
+    >
+      Generator
+    </a>
+    <a
+      href="{{ url_for('yt_page') }}"
+      class="px-3 py-1.5 rounded-lg border border-neutral-800 text-neutral-300 hover:bg-neutral-800
+             {% if request.endpoint == 'yt_page' %}bg-neutral-800{% endif %}"
+    >
+     Editor
+    </a>
+  </nav>
+</header>

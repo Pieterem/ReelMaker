@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}YouTube Editor{% endblock %}
+
+{% block head_extra %}
+  <!-- noUiSlider -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/nouislider@15.7.1/dist/nouislider.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/nouislider@15.7.1/dist/nouislider.min.js"></script>
+{% endblock %}
+
+{% block body_scripts %}
+  <!-- Custom JS -->
+  <script defer src="{{ url_for('static', filename='js/yt_editor.js') }}"></script>
+{% endblock %}
+
+
+
+{% block content %}
+  <main class="flex-1 flex overflow-hidden">
+    <!-- Left tools -->
+    <aside class="hidden md:flex flex-col items-center gap-4 px-3 py-4 border-r border-neutral-800 bg-neutral-900/70">
+      <button class="w-9 h-9 rounded-xl bg-neutral-800 flex items-center justify-center text-neutral-300 text-lg">🎬</button>
+      <button class="w-9 h-9 rounded-xl bg-neutral-900 flex items-center justify-center text-neutral-500 text-lg">🎵</button>
+      <button class="w-9 h-9 rounded-xl bg-neutral-900 flex items-center justify-center text-neutral-500 text-lg">✂️</button>
+      <button class="w-9 h-9 rounded-xl bg-neutral-900 flex items-center justify-center text-neutral-500 text-lg">🅣</button>
+      <button class="w-9 h-9 rounded-xl bg-neutral-900 flex items-center justify-center text-neutral-500 text-lg">✨</button>
+    </aside>
+
+    <!-- Center canvas -->
+    <section class="flex-1 flex flex-col">
+      <div class="flex-1 flex items-center justify-center p-6">
+        <div class="relative bg-neutral-900 rounded-2xl border border-neutral-800 w-full max-w-4xl aspect-video overflow-hidden">
+
+          {% if downloaded %}
+            <video id="yt-downloaded-video" class="max-h-full max-w-full" controls src="{{ downloaded }}"></video>
+          {% elif embed_url %}
+            <iframe class="w-full h-full" src="{{ embed_url }}" allowfullscreen></iframe>
+          {% else %}
+            <div class="text-neutral-500 text-sm text-center">Paste a YouTube link to begin.</div>
+          {% endif %}
+
+          {% if downloaded %}
+          <div class="absolute bottom-4 right-4">
+            <label class="text-[10px] uppercase text-neutral-400 block mb-1">Change Aspect Ratio</label>
+            <select
+              form="yt-edit-form"
+              name="aspect"
+              id="yt-aspect"
+              class="bg-neutral-900/90 border border-neutral-700 rounded-lg px-3 py-1.5 text-xs">
+              <option value="9:16">9:16 – Vertical</option>
+              <option value="1:1">1:1 – Square</option>
+              <option value="16:9">16:9 – Original</option>
+            </select>
+          </div>
+          {% endif %}
+
+        </div>
+      </div>
+
+      <!-- Controls -->
+      {% if downloaded %}
+      <div class="px-10 pb-3 flex items-center justify-between text-xs text-neutral-400">
+        <div class="flex items-center gap-3">
+          <button id="yt-play-btn" class="w-7 h-7 rounded-full bg-neutral-800 flex items-center justify-center hover:bg-neutral-700">▶</button>
+          <span>
+            <span id="yt-current-time">0:00</span> /
+            <span id="yt-duration">--:--</span>
+          </span>
+        </div>
+
+        <button id="yt-preview-selection" class="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs">
+          Preview selection
+        </button>
+      </div>
+      {% endif %}
+
+      <!-- Timeline -->
+      <div class="border-t border-neutral-900 bg-neutral-950/95">
+        <div class="px-4 py-2 flex justify-between text-[11px] text-neutral-500">
+          <span class="uppercase text-neutral-400">Timeline</span>
+
+          {% if downloaded %}
+          <span>
+            In: <span id="yt-in-display">0:00</span> |
+            Out: <span id="yt-out-display">0:08</span> |
+            Len: <span id="yt-length-display">0:08</span>
+          </span>
+          {% endif %}
+        </div>
+
+        {% if downloaded %}
+        <div class="px-4 pb-4">
+          <div class="bg-neutral-900 rounded-xl border border-neutral-800 overflow-hidden">
+            <div class="h-14 bg-gradient-to-r from-neutral-800 via-neutral-900 to-neutral-800 relative">
+              <div id="yt-trim-slider" class="absolute inset-x-3 top-4"></div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Right panel -->
+    <aside class="w-80 border-l border-neutral-800 bg-neutral-900/70 flex flex-col">
+
+      <div class="p-4 border-b border-neutral-800">
+        <h2 class="text-sm font-semibold mb-2">Source</h2>
+        <form method="GET" action="{{ url_for('yt_page') }}" class="space-y-2">
+          <input
+            name="url"
+            type="url"
+            value="{{ yt_url or '' }}"
+            placeholder="YouTube link…"
+            class="w-full rounded-lg bg-neutral-950 border border-neutral-700 px-3 py-2 text-xs"
+          >
+          <button class="w-full px-3 py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs">
+            Load preview
+          </button>
+        </form>
+      </div>
+
+      <div class="p-4 border-b border-neutral-800">
+        <h2 class="text-sm font-semibold mb-2">Download</h2>
+        <form method="POST" action="{{ url_for('yt_download') }}" class="space-y-2">
+          <input type="hidden" name="yt_url" value="{{ yt_url or '' }}">
+          <button class="w-full px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold">
+            Download to editor
+          </button>
+        </form>
+      </div>
+
+      <div class="p-4">
+        <h2 class="text-sm font-semibold mb-2">Export</h2>
+        <form id="yt-edit-form" method="POST" action="{{ url_for('yt_edit') }}" class="space-y-2">
+          {% if downloaded %}
+            <input type="hidden" name="source_path" value="{{ downloaded | safe }}">
+          {% endif %}
+
+          <input type="hidden" name="start" id="yt-start-seconds" value="0">
+          <input type="hidden" name="end" id="yt-end-seconds" value="8">
+
+          <button
+            type="submit"
+            {% if not downloaded %}disabled{% endif %}
+            class="w-full px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed">
+            Apply & Export
+          </button>
+
+          {% if edited %}
+          <hr class="border-neutral-700 my-3">
+          <video class="w-full rounded border border-neutral-800" controls src="{{ edited }}"></video>
+          <a class="block mt-2 px-3 py-2 rounded-lg border border-neutral-700 hover:bg-neutral-800 text-xs text-center" href="{{ edited }}" download>
+            Download edited MP4
+          </a>
+          {% endif %}
+        </form>
+      </div>
+
+    </aside>
+  </main>
+{% endblock %}
